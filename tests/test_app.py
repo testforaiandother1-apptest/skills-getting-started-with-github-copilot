@@ -22,30 +22,37 @@ def client():
 
 
 def test_get_activities_returns_activity_data(client):
-    response = client.get("/activities")
-
-    assert response.status_code == 200
-    data = response.json()
-    assert data["Chess Club"]["participants"] == [
+    # Arrange
+    expected_participants = [
         "michael@mergington.edu",
         "daniel@mergington.edu",
     ]
 
+    # Act
+    response = client.get("/activities")
+    data = response.json()
+
+    # Assert
+    assert response.status_code == 200
+    assert data["Chess Club"]["participants"] == expected_participants
+
 
 def test_signup_adds_participant(client):
+    # Arrange
     activity_name = "Basketball Team"
     email = "student@mergington.edu"
+    signup_url = f"/activities/{quote(activity_name, safe='')}/signup"
 
-    response = client.post(
-        f"/activities/{quote(activity_name, safe='')}/signup",
-        params={"email": email},
-    )
+    # Act
+    response = client.post(signup_url, params={"email": email})
+    activities_response = client.get("/activities")
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == {
         "message": f"Signed up {email} for {activity_name}"
     }
-    assert email in client.get("/activities").json()[activity_name]["participants"]
+    assert email in activities_response.json()[activity_name]["participants"]
 
 
 @pytest.mark.parametrize(
@@ -68,29 +75,33 @@ def test_signup_adds_participant(client):
 def test_signup_rejects_invalid_requests(
     client, activity_name, email, status_code, detail
 ):
-    response = client.post(
-        f"/activities/{quote(activity_name, safe='')}/signup",
-        params={"email": email},
-    )
+    # Arrange
+    signup_url = f"/activities/{quote(activity_name, safe='')}/signup"
 
+    # Act
+    response = client.post(signup_url, params={"email": email})
+
+    # Assert
     assert response.status_code == status_code
     assert response.json()["detail"] == detail
 
 
 def test_unregister_removes_participant(client):
+    # Arrange
     activity_name = "Chess Club"
     email = "michael@mergington.edu"
+    signup_url = f"/activities/{quote(activity_name, safe='')}/signup"
 
-    response = client.delete(
-        f"/activities/{quote(activity_name, safe='')}/signup",
-        params={"email": email},
-    )
+    # Act
+    response = client.delete(signup_url, params={"email": email})
+    activities_response = client.get("/activities")
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == {
         "message": f"Unregistered {email} from {activity_name}"
     }
-    assert email not in client.get("/activities").json()[activity_name]["participants"]
+    assert email not in activities_response.json()[activity_name]["participants"]
 
 
 @pytest.mark.parametrize(
@@ -105,10 +116,12 @@ def test_unregister_removes_participant(client):
     ],
 )
 def test_unregister_rejects_invalid_requests(client, activity_name, email, detail):
-    response = client.delete(
-        f"/activities/{quote(activity_name, safe='')}/signup",
-        params={"email": email},
-    )
+    # Arrange
+    signup_url = f"/activities/{quote(activity_name, safe='')}/signup"
 
+    # Act
+    response = client.delete(signup_url, params={"email": email})
+
+    # Assert
     assert response.status_code == 404
     assert response.json()["detail"] == detail
